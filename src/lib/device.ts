@@ -31,7 +31,7 @@ export function pickHeroMode(): HeroMode {
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "still";
   const nav = navigator as HintedNavigator;
-  if (nav.connection?.saveData || /2g|3g/.test(nav.connection?.effectiveType ?? "")) return "still";
-  if ((nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency ?? 8) < 4) return "still";
+  if (nav.connection?.saveData || /(^|-)2g$/.test(nav.connection?.effectiveType ?? "")) return "still";
+  if ((nav.deviceMemory ?? 8) < 2 || (nav.hardwareConcurrency ?? 8) < 2) return "still";
   return hasGraphicsHardware() ? "live" : "still";
 }

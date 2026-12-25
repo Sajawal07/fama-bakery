@@ -80,11 +80,13 @@ export async function createBakeryScene(canvas: HTMLCanvasElement, options: Bake
   scene.environmentIntensity = 0.62;
 
   /* ── Light: one low sun, the same direction as the product photographs ── */
+  const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
   const sun = new DirectionalLight("#ffd3a0", 4.1);
   sun.position.set(-5.2, 5, 4.6);
   sun.target.position.set(-0.4, 0.3, 0);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowSize = options.frame.compact || isTouchDevice ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.radius = 3.2;
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.022;
@@ -191,6 +193,8 @@ export async function createBakeryScene(canvas: HTMLCanvasElement, options: Bake
   /* ── Quality control: lower the resolution first, give up only if that is not enough ── */
   let samples = 0;
   let sampleTime = 0;
+  let slowStrikes = 0;
+  let shadowInterval = options.frame.compact || isTouchDevice ? 3 : 2;
   const watchPerformance = (ms: number) => {
     if (time < 3.4 || ms > 400) return;
     samples++;
@@ -199,11 +203,15 @@ export async function createBakeryScene(canvas: HTMLCanvasElement, options: Bake
     const average = sampleTime / samples;
     samples = 0;
     sampleTime = 0;
-    if (average > 24 && maxRatio > 1) {
-      maxRatio = Math.max(1, maxRatio - 0.35);
+    if (average > 28 && maxRatio > 0.75) {
+      maxRatio = Math.max(0.75, maxRatio - 0.35);
+      shadowInterval = 4;
       applyFrame(frame);
-    } else if (average > 55) {
-      options.onTooSlow();
+    } else if (average > 140) {
+      slowStrikes++;
+      if (slowStrikes >= 2) options.onTooSlow();
+    } else {
+      slowStrikes = 0;
     }
   };
 
@@ -294,7 +302,7 @@ export async function createBakeryScene(canvas: HTMLCanvasElement, options: Bake
     );
     camera.lookAt(target);
 
-    if (tick % 2 === 1) renderer.shadowMap.needsUpdate = true;
+    if (tick % shadowInterval === 1) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     if (first) {
       first = false;

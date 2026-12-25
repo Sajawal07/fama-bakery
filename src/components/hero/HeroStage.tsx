@@ -103,32 +103,106 @@ export function HeroStage({ frame, size, scroll }: HeroStageProps) {
     if (frame) sceneRef.current?.setFrame(frame);
   }, [frame, size.width, size.height]);
 
-  // Drag sideways to turn the cake stand.
+  // Drag sideways to turn the cake stand (mouse/pen via pointer events, touch via direction-locked touch events).
+  const dragRef = useRef<HTMLDivElement>(null);
   const drag = useRef<number | null>(null);
   const [dragging, setDragging] = useState(false);
+
   const onDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse") event.preventDefault();
+    if (event.pointerType === "touch") return;
+    event.preventDefault();
     drag.current = event.clientX;
     setDragging(true);
     sceneRef.current?.turn(0);
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore browsers that reject pointer capture for synthetic events.
+    }
   };
   const onMove = (event: React.PointerEvent) => {
-    if (drag.current === null) return;
+    if (event.pointerType === "touch" || drag.current === null) return;
     sceneRef.current?.turn((event.clientX - drag.current) * 0.0085);
     drag.current = event.clientX;
   };
-  const onUp = () => {
+  const onUp = (event?: React.PointerEvent) => {
+    if (event?.pointerType === "touch") return;
     if (drag.current === null) return;
     drag.current = null;
     setDragging(false);
     sceneRef.current?.release();
   };
 
+  useEffect(() => {
+    const el = dragRef.current;
+    if (!el || mode !== "live" || !live) return;
+
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let state: "idle" | "pending" | "drag" | "scroll" = "idle";
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+      lastX = touch.clientX;
+      state = "pending";
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (state === "idle" || state === "scroll" || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      if (state === "pending") {
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.2) {
+          state = "scroll";
+          return;
+        }
+        state = "drag";
+        setDragging(true);
+        sceneRef.current?.turn(0);
+      }
+
+      if (state === "drag") {
+        event.preventDefault();
+        const sensitivity = frameRef.current?.compact ? 0.013 : 0.0095;
+        sceneRef.current?.turn((touch.clientX - lastX) * sensitivity);
+        lastX = touch.clientX;
+      }
+    };
+
+    const onTouchEnd = () => {
+      if (state === "drag") {
+        setDragging(false);
+        sceneRef.current?.release();
+      }
+      state = "idle";
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [mode, live, hasFrame]);
+
   return (
     <div
       className="absolute inset-0"
       role="img"
+      data-hero-mode={mode}
+      data-hero-live={live ? "true" : "false"}
       aria-label="Chocolate layer cake with dripping ganache, cherries and a gold Fama’s name plaque, surrounded by floating cookies, cupcakes and chocolate"
     >
       {frame && (
@@ -141,6 +215,7 @@ export function HeroStage({ frame, size, scroll }: HeroStageProps) {
           <canvas ref={canvasRef} className={cn("absolute inset-0 h-full w-full transition-opacity duration-700", live ? "opacity-100" : "opacity-0")} />
           {frame && live && (
             <div
+              ref={dragRef}
               onPointerDown={onDown}
               onPointerMove={onMove}
               onPointerUp={onUp}

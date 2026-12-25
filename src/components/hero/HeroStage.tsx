@@ -105,8 +105,12 @@ export function HeroStage({ frame, size, scroll }: HeroStageProps) {
 
   // Drag sideways to turn the cake stand.
   const drag = useRef<number | null>(null);
+  const [dragging, setDragging] = useState(false);
   const onDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse") event.preventDefault();
     drag.current = event.clientX;
+    setDragging(true);
+    sceneRef.current?.turn(0);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const onMove = (event: React.PointerEvent) => {
@@ -115,7 +119,9 @@ export function HeroStage({ frame, size, scroll }: HeroStageProps) {
     drag.current = event.clientX;
   };
   const onUp = () => {
+    if (drag.current === null) return;
     drag.current = null;
+    setDragging(false);
     sceneRef.current?.release();
   };
 
@@ -139,12 +145,18 @@ export function HeroStage({ frame, size, scroll }: HeroStageProps) {
               onPointerMove={onMove}
               onPointerUp={onUp}
               onPointerCancel={onUp}
-              className="absolute cursor-grab touch-pan-y select-none active:cursor-grabbing"
+              onLostPointerCapture={onUp}
+              title="Drag to rotate"
+              aria-label="Drag left or right to rotate the cake tray"
+              className={cn(
+                "absolute touch-pan-y select-none rounded-[38%]",
+                dragging ? "cursor-grabbing" : "cursor-grab",
+              )}
               style={{
-                left: `calc(${frame.anchorX * 100}% - ${1.25 / frame.viewHeight * size.height}px)`,
-                top: `calc(${frame.anchorY * 100}% - ${1.35 / frame.viewHeight * size.height}px)`,
-                width: (2.5 / frame.viewHeight) * size.height,
-                height: (2.5 / frame.viewHeight) * size.height,
+                left: `calc(${frame.anchorX * 100}% - ${(1.55 / frame.viewHeight) * size.height}px)`,
+                top: `calc(${frame.anchorY * 100}% - ${(1.45 / frame.viewHeight) * size.height}px)`,
+                width: (3.1 / frame.viewHeight) * size.height,
+                height: (3.2 / frame.viewHeight) * size.height,
               }}
             />
           )}

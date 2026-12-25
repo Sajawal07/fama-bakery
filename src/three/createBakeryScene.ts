@@ -116,8 +116,8 @@ export async function createBakeryScene(canvas: HTMLCanvasElement, options: Bake
   const plinth = node("Plinth");
   plinth.castShadow = false;
 
-  const turntable = new Group().add(cake);
-  const set = new Group().add(turntable, stand, plinth);
+  const turntable = new Group().add(cake, stand);
+  const set = new Group().add(turntable, plinth);
   scene.add(set, slice);
 
   const sliceHome = { pos: slice.position.clone(), dir: slice.position.clone().setY(0).normalize() };

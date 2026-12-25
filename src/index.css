@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Elsie Swash Caps";
+  src: url("/fonts/elsie-swash-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Elsie Swash Caps";
+  src: url("/fonts/elsie-swash-900.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Jost";
+  src: url("/fonts/jost-var.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Tall enough for the best-seller panels to stack without hiding their own buttons. */
+@custom-variant tall (@media (min-height: 44rem));
+
+/* Colours are named after what is in the kitchen. */
+@theme {
+  --color-malai: #fcf5e8;
+  --color-butter: #f5e6cb;
+  --color-latte: #e4caa4;
+  --color-caramel: #bf7c3f;
+  --color-toffee: #91512a;
+  --color-cocoa: #5b3321;
+  --color-chocolate: #2a130b;
+  --color-gold: #dcac55;
+
+  --font-display: "Elsie Swash Caps", "Bodoni MT", "Didot", Georgia, serif;
+  --font-sans: "Jost", "Century Gothic", "Avenir Next", system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-malai);
+    color: var(--color-chocolate);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  /* the looped "st" ligature in this face is pretty once and distracting in running text */
+  .font-display,
+  h1,
+  h2,
+  h3 {
+    font-variant-ligatures: none;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--color-chocolate);
+    color: var(--color-butter);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+/* ── Hero set: a caramel plaster wall with late afternoon sun through a window ──
+   The bright pool sits behind the cake. It stays away from the words so cream text keeps its contrast. */
+.hero-wall {
+  --pool: 80% 46%;
+  --spread: 56% 78%;
+  background-color: #7d4321;
+  background-image: radial-gradient(var(--spread) at var(--pool), #d0935a 0%, #bb7a43 34%, rgb(145 80 41 / 0.94) 70%, rgb(125 67 33 / 0) 100%);
+}
+.hero-wall-top {
+  --pool: 50% 70%;
+  --spread: 105% 42%;
+}
+@media (min-width: 56rem) {
+  .hero-wall-top {
+    --pool: 72% 42%;
+    --spread: 54% 80%;
+  }
+}
+@media (max-width: 63.99rem) {
+  .hero-wall:not(.hero-wall-top) {
+    --pool: 50% 70%;
+    --spread: 100% 40%;
+  }
+}
+.plaster {
+  background-image: url("/images/plaster.webp");
+  background-size: 640px 640px;
+  mix-blend-mode: soft-light;
+}
+.window-light {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 3.4% 6%;
+  transform: skewX(-26deg) skewY(12deg);
+  filter: blur(9px);
+}
+.window-light > i {
+  background-image: linear-gradient(#ffcf95 0 0);
+}
+
+/* Floating pieces in the still version of the hero. Transform only, so it stays on the compositor. */
+@keyframes bob {
+  from {
+    translate: 0 calc(var(--bob) * -1);
+    rotate: -1.6deg;
+  }
+  to {
+    translate: 0 var(--bob);
+    rotate: 1.6deg;
+  }
+}
+.bob {
+  animation: bob var(--bob-time) ease-in-out infinite alternate;
+}
+
+/* ── Order slip: torn off a pad, so the bottom edge is toothed ── */
+.slip {
+  position: relative;
+  margin-bottom: 10px;
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+.slip::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto;
+  height: 11px;
+  background: inherit;
+  mask: conic-gradient(from -45deg at 50% 100%, #000 0 90deg, #0000 0) 50% 0 / 18px 100% repeat-x;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .bob {
+    animation: none;
+  }
+}
